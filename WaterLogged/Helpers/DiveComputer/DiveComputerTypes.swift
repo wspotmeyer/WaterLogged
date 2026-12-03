@@ -42,6 +42,12 @@ struct ParsedDiveData: Sendable {
 	/// the raw log book entry), so it is only ever compared or handed straight
 	/// back to `dc_device_set_fingerprint` — never interpreted.
 	var fingerprint: Data?
+
+	/// Where the dive began, in decimal degrees, when the computer logged a GPS
+	/// fix (libdivecomputer's `DC_FIELD_LOCATION`). libdivecomputer reports a
+	/// single position, so there is no exit counterpart.
+	var entryLatitude: Double?
+	var entryLongitude: Double?
 }
 
 /// The outcome of one download session, including the byte counts libdivecomputer

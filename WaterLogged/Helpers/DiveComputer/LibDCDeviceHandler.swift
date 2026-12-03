@@ -441,6 +441,16 @@ nonisolated enum LibDCDeviceHandler {
 		let waterTemp: Double? = tempStatus == DC_STATUS_SUCCESS
 		? temperature : nil
 
+		// Extract the entry GPS position, when the computer logged one.
+		// Parsers without a fix return DC_STATUS_UNSUPPORTED.
+		var location = dc_location_t()
+		let locationStatus = dc_parser_get_field(
+			parser, DC_FIELD_LOCATION, 0, &location
+		)
+		let entryCoordinate = locationStatus == DC_STATUS_SUCCESS
+		? Self.validCoordinate(latitude: location.latitude, longitude: location.longitude)
+		: nil
+
 		// Extract gas mixes
 		var gasmixCount: UInt32 = 0
 		dc_parser_get_field(parser, DC_FIELD_GASMIX_COUNT, 0, &gasmixCount)
@@ -488,11 +498,27 @@ nonisolated enum LibDCDeviceHandler {
 			gasMixes: gasMixes,
 			diveNumber: nil,
 			computerModel: "\(vendor) \(product)",
-			serialNumber: nil
+			serialNumber: nil,
+			entryLatitude: entryCoordinate?.latitude,
+			entryLongitude: entryCoordinate?.longitude
 		)
 	}
 
 	// MARK: - Helpers
+
+	/// Return the position only if it is a real, in-range fix. Parsers already
+	/// filter their own "no fix" sentinels, but a corrupt record must not put a
+	/// dive at an impossible coordinate.
+	static func validCoordinate(
+		latitude: Double,
+		longitude: Double
+	) -> (latitude: Double, longitude: Double)? {
+		guard latitude.isFinite, longitude.isFinite,
+			  (-90...90).contains(latitude), (-180...180).contains(longitude),
+			  !(latitude == 0 && longitude == 0)
+		else { return nil }
+		return (latitude, longitude)
+	}
 
 	private static func gasLabel(o2: Double, he: Double) -> String {
 		GasLabel.forMix(oxygenPercent: o2, heliumPercent: he)

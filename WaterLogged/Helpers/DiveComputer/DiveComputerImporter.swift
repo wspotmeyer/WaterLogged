@@ -143,6 +143,8 @@ enum DiveComputerImporter {
 			durationSeconds: parsed.durationSeconds,
 			waterTempCelsius: waterTemp,
 			rating: 0,
+			startLatitude: parsed.entryLatitude,
+			startLongitude: parsed.entryLongitude,
 			importSource: parsed.computerModel
 		)
 
