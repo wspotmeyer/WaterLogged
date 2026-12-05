@@ -1008,7 +1008,7 @@ private struct RatingNotesSection: View {
 				.textInputAutocapitalization(.never)
 #endif
 		} header: {
-			Text("Rating & Notes")
+			Text("Notes")
 		} footer: {
 			Text(PlaceholderTextEditor.markdownHint)
 		}
