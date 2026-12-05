@@ -54,10 +54,13 @@ enum MapStyleOption: String, CaseIterable, Identifiable {
 }
 
 /// Floating overlay control cluster for any of the app's map views.
-/// Combines a map-style picker and a recenter button into a single Liquid Glass capsule.
+/// Combines a map-style picker, a recenter button, and (when `onOpenInMaps`
+/// is provided) an Open in Maps button into a single Liquid Glass capsule.
 struct MapOverlayControls: View {
 	@Binding var mapStyleOption: MapStyleOption
 	let onRecenter: () -> Void
+	/// Opens the Maps app on the same area. The button is omitted when `nil`.
+	var onOpenInMaps: (() -> Void)?
 
 	var body: some View {
 		VStack(spacing: 4) {
@@ -76,6 +79,7 @@ struct MapOverlayControls: View {
 			}
 			.buttonStyle(.plain)
 			.menuIndicator(.hidden)
+			.help("Change the map style")
 
 			Button(action: onRecenter) {
 				Label("Recenter", systemImage: "scope")
@@ -84,6 +88,18 @@ struct MapOverlayControls: View {
 					.contentShape(.rect)
 			}
 			.buttonStyle(.plain)
+			.help("Recenter the map")
+
+			if let onOpenInMaps {
+				Button(action: onOpenInMaps) {
+					Label("Open in Maps", systemImage: "arrow.up.forward.app")
+						.labelStyle(.iconOnly)
+						.padding(8)
+						.contentShape(.rect)
+				}
+				.buttonStyle(.plain)
+				.help("Open this area in the Maps app")
+			}
 		}
 		.font(.title3)
 		.foregroundStyle(.primary)

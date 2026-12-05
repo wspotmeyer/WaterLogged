@@ -151,7 +151,8 @@ struct DiveSiteMapView: View {
 			.overlay(alignment: .bottomTrailing) {
 				MapOverlayControls(
 					mapStyleOption: $mapStyleOption,
-					onRecenter: { updatePosition() }
+					onRecenter: { updatePosition() },
+					onOpenInMaps: openInMaps
 				)
 				.padding(8)
 			}
@@ -167,6 +168,42 @@ struct DiveSiteMapView: View {
 		)
 		guard !coordinates.isEmpty else { return }
 		position = Self.region(for: coordinates)
+	}
+
+	/// Opens the Maps app with pins for the site and any entry/exit points,
+	/// framed on the same region the recenter button shows.
+	private func openInMaps() {
+		let coordinates = Self.coordinates(
+			site: diveSite,
+			startLatitude: startLatitude, startLongitude: startLongitude,
+			endLatitude: endLatitude, endLongitude: endLongitude
+		)
+		guard let region = Self.region(for: coordinates).region else { return }
+
+		var items: [MKMapItem] = []
+		if let site = siteCoordinate {
+			items.append(Self.mapItem(named: diveSite.name, at: site))
+		}
+		if let start = startCoordinate {
+			items.append(Self.mapItem(named: String(localized: "Entry"), at: start))
+		}
+		if let end = endCoordinate {
+			items.append(Self.mapItem(named: String(localized: "Exit"), at: end))
+		}
+
+		MKMapItem.openMaps(with: items, launchOptions: [
+			MKLaunchOptionsMapCenterKey: NSValue(mkCoordinate: region.center),
+			MKLaunchOptionsMapSpanKey: NSValue(mkCoordinateSpan: region.span)
+		])
+	}
+
+	private static func mapItem(named name: String, at coordinate: CLLocationCoordinate2D) -> MKMapItem {
+		let item = MKMapItem(
+			location: CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude),
+			address: nil
+		)
+		item.name = name
+		return item
 	}
 }
 
