@@ -360,13 +360,13 @@ struct DepthProfileChart: View {
 			Group {
 #if os(macOS)
 				if data.hasAnyOverlay {
-					Text("Hover over a point to see details of the sample. Click the buttons below the graph to turn individual metrics on or off.")
+					Text("Hover over a point to see details of the sample. Click the buttons below the graph to turn individual metrics on or off, or Option-click one to show only that metric.")
 				} else {
 					Text("Hover over a point to see details of the sample.")
 				}
 #else
 				if data.hasAnyOverlay {
-					Text("Tap on a point to see details of the sample. Tap the buttons below the graph to turn individual metrics on or off.")
+					Text("Tap on a point to see details of the sample. Tap the buttons below the graph to turn individual metrics on or off, or touch and hold one to show only that metric.")
 				} else {
 					Text("Tap on a point to see details of the sample.")
 				}
@@ -379,6 +379,19 @@ struct DepthProfileChart: View {
 
 	// MARK: - Overlay Toggles
 
+	/// Turns every overlay off except `overlay`, which is turned on.
+	private func showOnly(_ overlay: Binding<Bool>) {
+		showTemperature = false
+		showTankPressure = false
+		showPPO2 = false
+		showCNS = false
+		showDecoType = false
+		showDecoTime = false
+		showDecoDepth = false
+		showRBT = false
+		overlay.wrappedValue = true
+	}
+
 	@ViewBuilder
 	private func overlayToggles(data: ChartData) -> some View {
 		if data.hasAnyOverlay {
@@ -388,56 +401,64 @@ struct DepthProfileChart: View {
 						OverlayToggleButton(
 							title: "Temperature (\(units.tempLabel))",
 							color: Self.temperatureColor,
-							isOn: $showTemperature
+							isOn: $showTemperature,
+							onShowOnly: { showOnly($showTemperature) }
 						)
 					}
 					if data.hasTankPressure {
 						OverlayToggleButton(
 							title: "Tank Pressure (\(units.pressureLabel))",
 							color: Self.tankPressureColor,
-							isOn: $showTankPressure
+							isOn: $showTankPressure,
+							onShowOnly: { showOnly($showTankPressure) }
 						)
 					}
 					if data.hasPPO2 {
 						OverlayToggleButton(
 							title: "PPO\u{2082} (ata)",
 							color: Self.ppo2Color,
-							isOn: $showPPO2
+							isOn: $showPPO2,
+							onShowOnly: { showOnly($showPPO2) }
 						)
 					}
 					if data.hasCNS {
 						OverlayToggleButton(
 							title: "CNS (%)",
 							color: Self.cnsColor,
-							isOn: $showCNS
+							isOn: $showCNS,
+							onShowOnly: { showOnly($showCNS) }
 						)
 					}
 					if data.hasDecoType {
 						OverlayToggleButton(
 							title: "Deco Status",
 							color: Self.decoTypeToggleColor,
-							isOn: $showDecoType
+							isOn: $showDecoType,
+							onShowOnly: { showOnly($showDecoType) }
 						)
 					}
 					if data.hasDecoTime {
 						OverlayToggleButton(
 							title: "Time to Deco (min)",
 							color: Self.decoTimeColor,
-							isOn: $showDecoTime
+							isOn: $showDecoTime,
+							onShowOnly: { showOnly($showDecoTime) }
 						)
 					}
 					if data.hasDecoDepth {
 						OverlayToggleButton(
 							title: "Deco Depth (\(units.depthLabel))",
 							color: Self.decoDepthColor,
-							isOn: $showDecoDepth
+							isOn: $showDecoDepth,
+							onShowOnly: { showOnly($showDecoDepth) }
 						)
 					}
 					if data.hasRBT {
 						OverlayToggleButton(
 							title: "RBT (min)",
 							color: Self.rbtColor,
-							isOn: $showRBT
+							isOn: $showRBT,
+							onShowOnly: { showOnly($showRBT) }
 						)
 					}
 				}
@@ -856,14 +877,29 @@ private struct DepthProfileChartDescriptor: AXChartDescriptorRepresentable {
 
 // MARK: - Overlay Toggle Button
 
+/// A capsule that toggles one overlay on or off. A long press (long click on macOS), or an
+/// Option-click on macOS, calls `onShowOnly` instead, so the parent can turn off every other overlay.
 private struct OverlayToggleButton: View {
 	let title: String
 	let color: Color
 	@Binding var isOn: Bool
+	let onShowOnly: () -> Void
+
+	/// Set when a long press fires, so the tap that ends it doesn't toggle the overlay straight back off.
+	@State private var didLongPress = false
+	/// Bumped on each long press to drive its haptic.
+	@State private var longPressCount = 0
+	@State private var isOptionKeyDown = false
 
 	var body: some View {
 		Button {
-			isOn.toggle()
+			if didLongPress {
+				didLongPress = false
+			} else if isOptionKeyDown {
+				onShowOnly()
+			} else {
+				isOn.toggle()
+			}
 		} label: {
 			HStack(spacing: 4) {
 				Circle()
@@ -878,8 +914,26 @@ private struct OverlayToggleButton: View {
 			.clipShape(.capsule)
 		}
 		.buttonStyle(.plain)
+		.simultaneousGesture(
+			LongPressGesture()
+				// Clears a flag left over from a long press that ended off the button,
+				// where the button's action never ran to consume it.
+				.onChanged { _ in didLongPress = false }
+				.onEnded { _ in
+					didLongPress = true
+					longPressCount += 1
+					onShowOnly()
+				}
+		)
+		.sensoryFeedback(.impact, trigger: longPressCount)
+#if os(macOS)
+		.onModifierKeysChanged(mask: .option) { _, keys in
+			isOptionKeyDown = keys.contains(.option)
+		}
+#endif
 		// The fill shows whether the metric is on. This says it to VoiceOver.
 		.accessibilityAddTraits(isOn ? .isSelected : [])
+		.accessibilityAction(named: "Show Only This Metric", onShowOnly)
 	}
 }
 
