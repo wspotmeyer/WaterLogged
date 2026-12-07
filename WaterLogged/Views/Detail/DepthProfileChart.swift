@@ -890,6 +890,10 @@ private struct OverlayToggleButton: View {
 	/// Bumped on each long press to drive its haptic.
 	@State private var longPressCount = 0
 	@State private var isOptionKeyDown = false
+	/// Fires the long press if the button is still held after `longPressDuration`.
+	@State private var longPressTask: Task<Void, Never>?
+
+	private static let longPressDuration: Duration = .milliseconds(500)
 
 	var body: some View {
 		Button {
@@ -913,18 +917,10 @@ private struct OverlayToggleButton: View {
 			.background(isOn ? color.opacity(0.15) : Color.secondary.opacity(0.1))
 			.clipShape(.capsule)
 		}
-		.buttonStyle(.plain)
-		.simultaneousGesture(
-			LongPressGesture()
-				// Clears a flag left over from a long press that ended off the button,
-				// where the button's action never ran to consume it.
-				.onChanged { _ in didLongPress = false }
-				.onEnded { _ in
-					didLongPress = true
-					longPressCount += 1
-					onShowOnly()
-				}
-		)
+		// The long press is timed from the button's own pressed state rather than a
+		// LongPressGesture, which claims the touch and stops the tray's ScrollView scrolling.
+		// The scroll view cancels the press when a drag starts, which cancels the timer too.
+		.buttonStyle(PressReportingButtonStyle(onPressChanged: pressChanged))
 		.sensoryFeedback(.impact, trigger: longPressCount)
 #if os(macOS)
 		.onModifierKeysChanged(mask: .option) { _, keys in
@@ -934,6 +930,34 @@ private struct OverlayToggleButton: View {
 		// The fill shows whether the metric is on. This says it to VoiceOver.
 		.accessibilityAddTraits(isOn ? .isSelected : [])
 		.accessibilityAction(named: "Show Only This Metric", onShowOnly)
+	}
+
+	private func pressChanged(_ isPressed: Bool) {
+		longPressTask?.cancel()
+		guard isPressed else { return }
+		// Clears a flag left over from a long press that ended off the button,
+		// where the button's action never ran to consume it.
+		didLongPress = false
+		longPressTask = Task {
+			try? await Task.sleep(for: Self.longPressDuration)
+			guard !Task.isCancelled else { return }
+			didLongPress = true
+			longPressCount += 1
+			onShowOnly()
+		}
+	}
+}
+
+/// A plain button style that reports when the button is pressed and released.
+private struct PressReportingButtonStyle: ButtonStyle {
+	let onPressChanged: (Bool) -> Void
+
+	func makeBody(configuration: Configuration) -> some View {
+		configuration.label
+			.opacity(configuration.isPressed ? 0.7 : 1)
+			.onChange(of: configuration.isPressed) { _, isPressed in
+				onPressChanged(isPressed)
+			}
 	}
 }
 
