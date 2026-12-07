@@ -35,6 +35,9 @@ private struct TagCapsuleModifier: ViewModifier {
 	/// a pale and a dark surface. Plain `.orange` manages only 1.82:1 that way in light mode, hence
 	/// the deeper step here; dark mode can afford the system orange itself.
 	///
+	/// In dark mode the wash sits on an opaque black base, as in `CountCapsule`: over the
+	/// translucent tile it would let the tile's lightness through and fall below 4.5:1.
+	///
 	/// A tag capsule can appear beside the bottom-time capsule in a dive's detail view. Since bottom
 	/// time moved from amber to green in ``StatMetric`` the two are far apart for normal vision
 	/// (ΔE2000 ~48–57); under simulated protanopia/deuteranopia they come within ~7–10. Both
@@ -61,6 +64,7 @@ private struct TagCapsuleModifier: ViewModifier {
 			.padding(.horizontal, 10)
 			.padding(.vertical, 4)
 			.background(isSelected ? tagColor : tagColor.opacity(0.15))
+			.background(colorScheme == .dark ? Color.black : Color.clear)
 			.foregroundStyle(isSelected ? selectedInk : tagColor)
 			.clipShape(.capsule)
 			// strokeBorder insets the stroke, so the border sits fully inside the capsule.

@@ -41,7 +41,8 @@ enum ChartCategoryPalette {
 		switch (slot, colorScheme) {
 		case (0, .dark): Color(.sRGB, red: 0.224, green: 0.529, blue: 0.898)		// #3987E5 blue
 		case (0, _): Color(.sRGB, red: 0.165, green: 0.471, blue: 0.839)			// #2A78D6
-		case (1, .dark): Color(.sRGB, red: 0.851, green: 0.349, blue: 0.149)		// #D95926 orange
+		// Lighter than #D95926 so it keeps 3:1 on the dark tile.
+		case (1, .dark): Color(.sRGB, red: 0.878, green: 0.376, blue: 0.169)		// #E0602B orange
 		case (1, _): Color(.sRGB, red: 0.922, green: 0.408, blue: 0.204)			// #EB6834
 		case (2, .dark): Color(.sRGB, red: 0.098, green: 0.620, blue: 0.439)		// #199E70 aqua
 		case (2, _): Color(.sRGB, red: 0.106, green: 0.686, blue: 0.478)			// #1BAF7A
