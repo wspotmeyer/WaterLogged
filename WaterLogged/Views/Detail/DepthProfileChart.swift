@@ -392,11 +392,33 @@ struct DepthProfileChart: View {
 		overlay.wrappedValue = true
 	}
 
+	/// Whether every overlay is turned on.
+	private var allOverlaysShown: Bool {
+		showTemperature && showTankPressure && showPPO2 && showCNS
+			&& showDecoType && showDecoTime && showDecoDepth && showRBT
+	}
+
+	/// Turns every overlay back on.
+	private func showAll() {
+		showTemperature = true
+		showTankPressure = true
+		showPPO2 = true
+		showCNS = true
+		showDecoType = true
+		showDecoTime = true
+		showDecoDepth = true
+		showRBT = true
+	}
+
 	@ViewBuilder
 	private func overlayToggles(data: ChartData) -> some View {
 		if data.hasAnyOverlay {
 			ScrollView(.horizontal) {
 				HStack {
+					// With a single overlay, its own button already turns it back on.
+					if data.overlayCount > 1 {
+						ShowAllOverlaysButton(isDisabled: allOverlaysShown, action: showAll)
+					}
 					if data.hasTemperature {
 						OverlayToggleButton(
 							title: "Temperature (\(units.tempLabel))",
@@ -786,6 +808,13 @@ struct DepthProfileChart: View {
 			|| hasDecoType || hasDecoTime || hasDecoDepth || hasRBT
 		}
 
+		/// The number of overlays this dive has data for.
+		var overlayCount: Int {
+			[hasTemperature, hasTankPressure, hasPPO2, hasCNS,
+			 hasDecoType, hasDecoTime, hasDecoDepth, hasRBT]
+				.count(where: \.self)
+		}
+
 		// Value ranges for each overlay (in display units)
 		let tempRange: OverlayRange
 		let pressureRange: OverlayRange
@@ -958,6 +987,27 @@ private struct OverlayToggleButton: View {
 			longPressCount += 1
 			onShowOnly()
 		}
+	}
+}
+
+// MARK: - Show All Overlays Button
+
+/// An icon-only capsule, sized to match `OverlayToggleButton`, that turns every overlay back on.
+private struct ShowAllOverlaysButton: View {
+	let isDisabled: Bool
+	let action: () -> Void
+
+	var body: some View {
+		Button("Show All Metrics", systemImage: "eye", action: action)
+			.labelStyle(.iconOnly)
+			.font(.caption)
+			.padding(.horizontal, 8)
+			.padding(.vertical, 4)
+			.background(Color.secondary.opacity(0.1))
+			.clipShape(.capsule)
+			.buttonStyle(.plain)
+			.disabled(isDisabled)
+			.help("Show All Metrics")
 	}
 }
 
