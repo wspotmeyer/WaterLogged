@@ -42,10 +42,8 @@ struct DepthProfileChart: View {
 
 	// Interactive selection
 	@State private var rawSelectedTime: Double?
-	@Environment(\.colorScheme) private var colorScheme
 
 	private var units: UnitFormatter { UnitFormatter(system: unitSystem) }
-	private var indicatorBrightness: Double { colorScheme == .dark ? 0.3 : 0.8 }
 
 	/// Finds the sample closest to the raw selected time (in minutes).
 	private func selectedSample(in data: ChartData) -> DepthSample? {
@@ -577,7 +575,6 @@ struct DepthProfileChart: View {
 						Circle()
 							.fill(Self.decoTypeColor(for: status))
 							.frame(width: 6, height: 6)
-							.brightness(indicatorBrightness)
 						Text("Deco Status")
 							.font(.caption2)
 							.foregroundStyle(.secondary)
@@ -674,7 +671,6 @@ struct DepthProfileChart: View {
 			Circle()
 				.fill(color)
 				.frame(width: 6, height: 6)
-				.brightness(indicatorBrightness)
 			Text(label)
 				.font(.caption2)
 				.foregroundStyle(.secondary)
@@ -731,7 +727,7 @@ struct DepthProfileChart: View {
 			active.append(OverlayAxisInfo(range: data.pressureRange, color: Self.tankPressureColor, suffix: " \(units.pressureLabel)", decimals: 0, usesFullChart: true))
 		}
 		if showPPO2 && data.hasPPO2 {
-			active.append(OverlayAxisInfo(range: data.ppo2Range, color: Self.ppo2Color, suffix: " bar", decimals: 2, usesFullChart: true))
+			active.append(OverlayAxisInfo(range: data.ppo2Range, color: Self.ppo2Color, suffix: " ata", decimals: 2, usesFullChart: true))
 		}
 		if showCNS && data.hasCNS {
 			active.append(OverlayAxisInfo(range: data.cnsRange, color: Self.cnsColor, suffix: "%", decimals: 0))
