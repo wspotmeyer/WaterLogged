@@ -470,156 +470,168 @@ struct DepthProfileChart: View {
 	// MARK: - Selection Popover
 
 	private func selectionPopover(for sample: DepthSample) -> some View {
-		Grid(alignment: .leading, horizontalSpacing: 4, verticalSpacing: 3) {
-			// Time header
-			GridRow {
-				if let startTime = diveStartTime {
-					Text(startTime.addingTimeInterval(Double(sample.elapsedSeconds)), format: .dateTime.hour().minute().second())
-						.font(.caption)
-						.bold()
-						.gridCellColumns(3)
-				} else {
-					let minutes = sample.elapsedSeconds / 60
-					let seconds = sample.elapsedSeconds % 60
-					Text("\(minutes):\(seconds, format: .number.precision(.integerLength(2)))")
-						.font(.caption)
-						.bold()
-						.gridCellColumns(3)
-				}
-			}
+		let minutes = sample.elapsedSeconds / 60
+		let seconds = sample.elapsedSeconds % 60
+		let elapsed = Text("\(minutes):\(seconds, format: .number.precision(.integerLength(2)))")
 
-			// Depth
-			popoverRow(
-				"Depth",
-				value: units.depthForDisplay(sample.depthMeters),
-				decimals: 1,
-				unit: units.depthLabel,
-				color: Color.blue
-			)
-
-			// Temperature
-			if let temp = sample.waterTempCelsius {
-				popoverRow(
-					"Temperature",
-					value: units.tempForDisplay(temp),
-					decimals: 1,
-					unit: units.tempLabel,
-					color: Self.temperatureColor
-				)
-			}
-
-			// Tank pressure
-			if let pressure = sample.tankPressureBar {
-				popoverRow(
-					"Tank Pressure",
-					value: units.pressureForDisplay(pressure),
-					decimals: 0,
-					unit: units.pressureLabel,
-					color: Self.tankPressureColor
-				)
-			}
-
-			// PPO₂
-			if let ppo2 = sample.ppo2Bar {
-				popoverRow(
-					"PPO\u{2082}",
-					value: ppo2,
-					decimals: 2,
-					unit: "ata",
-					color: Self.ppo2Color
-				)
-			}
-
-			// CNS
-			if let cns = sample.cnsPercent {
-				popoverRow(
-					"CNS",
-					value: cns,
-					decimals: 0,
-					unit: "%",
-					color: Self.cnsColor
-				)
-			}
-
-			// Deco status
-			if let status = sample.decoStatus {
+		// About 20% wider than the content needs; the flexible label column absorbs the extra width.
+		return WidenedLayout(factor: 1.2) {
+			Grid(alignment: .leading, horizontalSpacing: 4, verticalSpacing: 3) {
+				// Time header: wall clock time leading, elapsed time trailing
 				GridRow {
-					Circle()
-						.fill(Self.decoTypeColor(for: status))
-						.frame(width: 6, height: 6)
-						.brightness(indicatorBrightness)
-					Text("Deco Status")
-						.font(.caption2)
-						.foregroundStyle(.secondary)
-					Text(status.displayName)
-						.font(.caption2)
-						.padding(.leading, 2)
-						.gridColumnAlignment(.trailing)
+					if let startTime = diveStartTime {
+						HStack {
+							Text(startTime.addingTimeInterval(Double(sample.elapsedSeconds)), format: .dateTime.hour().minute().second())
+							Spacer(minLength: 0)
+							elapsed
+						}
+						.font(.caption)
+						.bold()
+						.gridCellColumns(3)
+					} else {
+						elapsed
+							.font(.caption)
+							.bold()
+							.gridCellColumns(3)
+					}
 				}
-			}
 
-			// Deco time
-			if let decoTime = sample.decoTimeSeconds {
+				// Depth
 				popoverRow(
-					"Time to Deco",
-					value: Double(decoTime) / 60.0,
-					decimals: 0,
-					unit: "min",
-					color: Self.decoTimeColor
-				)
-			}
-
-			// Deco depth
-			if let decoDepth = sample.decoDepthMeters {
-				popoverRow(
-					"Deco Depth",
-					value: units.depthForDisplay(decoDepth),
+					"Depth",
+					value: units.depthForDisplay(sample.depthMeters),
 					decimals: 1,
 					unit: units.depthLabel,
-					color: Self.decoDepthColor
+					color: Color.blue
 				)
-			}
 
-			// RBT
-			if let rbt = sample.rbtSeconds {
-				popoverRow(
-					"RBT",
-					value: Double(rbt) / 60.0,
-					decimals: 0,
-					unit: "min",
-					color: Self.rbtColor
-				)
-			}
-
-			// Heart rate
-			if let hr = sample.heartbeatBPM {
-				GridRow {
-					Image(systemName: "heart.fill")
-						.font(.system(size: 6))
-						.foregroundStyle(.red)
-					Text("HR")
-						.font(.caption2)
-						.foregroundStyle(.secondary)
-					Text("\(hr) bpm")
-						.font(.caption2)
-						.padding(.leading, 2)
-						.gridColumnAlignment(.trailing)
+				// Temperature
+				if let temp = sample.waterTempCelsius {
+					popoverRow(
+						"Temperature",
+						value: units.tempForDisplay(temp),
+						decimals: 1,
+						unit: units.tempLabel,
+						color: Self.temperatureColor
+					)
 				}
-			}
 
-			// Bearing
-			if let bearing = sample.bearingDegrees {
-				GridRow {
-					Image(systemName: "location.north.fill")
-						.font(.system(size: 6))
-						.foregroundStyle(.secondary)
-					Text("Bearing")
-						.font(.caption2)
-						.foregroundStyle(.secondary)
-					Text("\(bearing)°")
-						.font(.caption2)
-						.padding(.leading, 2)
-						.gridColumnAlignment(.trailing)
+				// Tank pressure
+				if let pressure = sample.tankPressureBar {
+					popoverRow(
+						"Tank Pressure",
+						value: units.pressureForDisplay(pressure),
+						decimals: 0,
+						unit: units.pressureLabel,
+						color: Self.tankPressureColor
+					)
+				}
+
+				// PPO₂
+				if let ppo2 = sample.ppo2Bar {
+					popoverRow(
+						"PPO\u{2082}",
+						value: ppo2,
+						decimals: 2,
+						unit: "ata",
+						color: Self.ppo2Color
+					)
+				}
+
+				// CNS
+				if let cns = sample.cnsPercent {
+					popoverRow(
+						"CNS",
+						value: cns,
+						decimals: 0,
+						unit: "%",
+						color: Self.cnsColor
+					)
+				}
+
+				// Deco status
+				if let status = sample.decoStatus {
+					GridRow {
+						Circle()
+							.fill(Self.decoTypeColor(for: status))
+							.frame(width: 6, height: 6)
+							.brightness(indicatorBrightness)
+						Text("Deco Status")
+							.font(.caption2)
+							.foregroundStyle(.secondary)
+							.frame(maxWidth: .infinity, alignment: .leading)
+						Text(status.displayName)
+							.font(.caption2)
+							.padding(.leading, 2)
+							.gridColumnAlignment(.trailing)
+					}
+				}
+
+				// Deco time
+				if let decoTime = sample.decoTimeSeconds {
+					popoverRow(
+						"Time to Deco",
+						value: Double(decoTime) / 60.0,
+						decimals: 0,
+						unit: "min",
+						color: Self.decoTimeColor
+					)
+				}
+
+				// Deco depth
+				if let decoDepth = sample.decoDepthMeters {
+					popoverRow(
+						"Deco Depth",
+						value: units.depthForDisplay(decoDepth),
+						decimals: 1,
+						unit: units.depthLabel,
+						color: Self.decoDepthColor
+					)
+				}
+
+				// RBT
+				if let rbt = sample.rbtSeconds {
+					popoverRow(
+						"RBT",
+						value: Double(rbt) / 60.0,
+						decimals: 0,
+						unit: "min",
+						color: Self.rbtColor
+					)
+				}
+
+				// Heart rate
+				if let hr = sample.heartbeatBPM {
+					GridRow {
+						Image(systemName: "heart.fill")
+							.font(.system(size: 6))
+							.foregroundStyle(.red)
+						Text("HR")
+							.font(.caption2)
+							.foregroundStyle(.secondary)
+							.frame(maxWidth: .infinity, alignment: .leading)
+						Text("\(hr) bpm")
+							.font(.caption2)
+							.padding(.leading, 2)
+							.gridColumnAlignment(.trailing)
+					}
+				}
+
+				// Bearing
+				if let bearing = sample.bearingDegrees {
+					GridRow {
+						Image(systemName: "location.north.fill")
+							.font(.system(size: 6))
+							.foregroundStyle(.secondary)
+						Text("Bearing")
+							.font(.caption2)
+							.foregroundStyle(.secondary)
+							.frame(maxWidth: .infinity, alignment: .leading)
+						Text("\(bearing)°")
+							.font(.caption2)
+							.padding(.leading, 2)
+							.gridColumnAlignment(.trailing)
+					}
 				}
 			}
 		}
@@ -644,6 +656,7 @@ struct DepthProfileChart: View {
 			Text(label)
 				.font(.caption2)
 				.foregroundStyle(.secondary)
+				.frame(maxWidth: .infinity, alignment: .leading)
 			Text("\(value, format: .number.precision(.fractionLength(decimals))) \(unit)")
 				.font(.caption2)
 				.padding(.leading, 2)
